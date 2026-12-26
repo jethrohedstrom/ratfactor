@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#24523a">
+<title>Rat Factor Wrapped 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* Each player is a court surface. The phone screen is the court. */
+:root { --court:#2c6446; --ink:#fff; --ball:#e4f04c; --onball:#18220d; --line:rgba(255,255,255,.3); }
+[data-p=Ed]     { --court:#1c6638; }
+[data-p=Tom]    { --court:#1d4ca6; }
+[data-p=Rick]   { --court:#ac3d25; }
+[data-p=Jethro] { --court:#dbe650; --ink:#18220d; --ball:#18220d; --onball:#dbe650; --line:rgba(255,255,255,.75); }
+
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; background:#10241a; overflow:hidden; }
+body { font-family:'Archivo',sans-serif; display:grid; place-items:center; -webkit-font-smoothing:antialiased; }
+button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; touch-action:manipulation; }
+:focus-visible { outline:3px solid var(--ball); outline-offset:3px; }
+
+#stage { position:relative; width:100vw; height:100vh; height:100dvh; overflow:hidden;
+  background:var(--court); color:var(--ink); transition:background .7s; user-select:none; -webkit-user-select:none; }
+@media (min-width:600px) { #stage { width:min(430px,calc(100dvh*.48)); height:min(100dvh,900px); } }
+
+#court { position:absolute; inset:0; width:100%; height:100%; overflow:visible; transform-origin:50% 50%;
+  transition:transform 1s cubic-bezier(.6,0,.15,1); }
+#court * { fill:none; stroke:var(--line); stroke-width:.42; transition:stroke .7s; }
+
+/* Progress and navigation */
+#bars { position:absolute; z-index:6; top:calc(10px + env(safe-area-inset-top)); left:16px; right:16px; display:flex; gap:4px; }
+#bars i { flex:1; height:3px; border-radius:2px; background:currentColor; opacity:.3; transition:opacity .3s; }
+#bars i.done { opacity:1; }
+.nav { position:absolute; z-index:1; top:0; bottom:0; }
+#back { left:0; width:32%; } #next { right:0; width:68%; }
+.nav:focus-visible { outline-offset:-6px; }
+
+.card { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; pointer-events:none; visibility:hidden; opacity:0;
+  padding:calc(40px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom)); transition:opacity .3s, visibility 0s .3s; }
+.card.on { visibility:visible; opacity:1; transition:opacity .45s .3s; }
+.card.on button { pointer-events:auto; }
+.film { padding:0; color:#fff; }
+.film video, .film .still { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.film::after { content:''; position:absolute; inset:0; background:linear-gradient(transparent 42%,rgba(0,0,0,.72)); }
+.film > div { position:absolute; z-index:1; left:24px; right:24px; bottom:calc(34px + env(safe-area-inset-bottom)); }
+
+/* One typeface: condensed for headlines, expanded for scores */
+h1, h2 { font-weight:800; font-stretch:62%; line-height:.92; letter-spacing:-.01em; text-wrap:balance; }
+h1 { font-size:clamp(84px,30vw,136px); }
+h2 { font-size:clamp(40px,13vw,58px); }
+p { font-size:17px; line-height:1.4; font-weight:500; text-wrap:pretty; }
+h2 + p, p + p { margin-top:12px; }
+.score { font-size:clamp(76px,25vw,112px); font-weight:900; font-stretch:112%; line-height:.9; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }
+.push { margin-top:auto; }
+.small { font-size:14px; }
+blockquote { font-size:clamp(24px,7.4vw,32px); font-weight:700; font-stretch:75%; line-height:1.1; text-wrap:balance; }
+.cta { align-self:flex-start; background:var(--ball); color:var(--onball); font-weight:800; font-size:18px; padding:15px 24px; border-radius:99px; }
+
+/* Opening screen: four players, four service boxes */
+#pick { padding:0; display:grid; grid-template:1fr 1fr / 1fr 1fr; z-index:5; gap:4px; background:#fff; color:#fff; }
+#pick button { position:relative; overflow:hidden; text-align:left; }
+#pick img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .5s; }
+#pick button::after { content:''; position:absolute; inset:0; background:linear-gradient(transparent 60%,rgba(0,0,0,.45)); }
+#pick button:nth-of-type(-n+2)::after { background:linear-gradient(rgba(0,0,0,.45),transparent 40%); }
+#pick button:active img { transform:scale(1.06); }
+#pick b { position:absolute; z-index:1; left:14px; bottom:12px; font-size:40px; font-weight:800; font-stretch:62%; line-height:1; text-shadow:0 1px 14px rgba(0,0,0,.55); }
+#pick button:nth-of-type(-n+2) b { bottom:auto; top:calc(14px + env(safe-area-inset-top)); }
+#net { position:absolute; z-index:2; left:0; right:0; top:50%; transform:translateY(-50%); background:#fff; color:#18220d; padding:12px 16px 13px; text-align:center; pointer-events:none; }
+#net strong { display:block; font-size:38px; font-weight:800; font-stretch:62%; line-height:.95; }
+#net span { font-size:15px; font-weight:600; }
+#net a { pointer-events:auto; color:inherit; font-size:15px; font-weight:600; margin-left:10px; padding:8px 0; text-underline-offset:3px; }
+#net button { position:static; pointer-events:auto; text-decoration:underline; font-weight:700; }
+
+/* Year grid */
+#year { display:grid; gap:9px 0; margin-top:28px; }
+#year div { display:grid; grid-template-columns:34px repeat(31,1fr); align-items:center; height:clamp(12px,2.6vh,22px); }
+#year span { font-size:13px; font-weight:600; }
+#year i { justify-self:center; width:3px; height:3px; border-radius:50%; background:currentColor; opacity:.35; }
+#year i.other { width:9px; height:9px; background:none; border:1.5px solid; opacity:.9; }
+#year i.me { width:11px; height:11px; background:var(--ball); opacity:1; }
+
+/* Months */
+.months { list-style:none; margin-top:clamp(34px,6.5vh,60px); flex:1; display:grid; }
+.months li { padding:clamp(7px,1.35vh,13px) 0; display:grid; grid-template-columns:1fr auto; align-content:center; align-items:center; gap:2px 12px; }
+.months b { font-size:clamp(23px,3.5vh,30px); font-weight:800; font-stretch:68%; line-height:1; }
+.months p { grid-column:1/-1; margin:0; font-size:15px; line-height:1.3; }
+.balls { display:flex; gap:4px; }
+.balls i { width:15px; height:15px; border-radius:50%; border:2px solid currentColor; opacity:.7; }
+.balls i.w { background:var(--ball); border-color:var(--ball); opacity:1; }
+
+/* Guess */
+.faces { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:auto; }
+.faces button { text-align:left; }
+.faces .pic { display:block; aspect-ratio:3/4.4; overflow:hidden; border-radius:6px; }
+.faces img { width:100%; height:100%; object-fit:cover; display:block; transform:scale(1.9); }
+.faces b { display:block; font-size:24px; font-weight:800; font-stretch:68%; margin-top:8px; line-height:1; }
+.faces em { display:block; font-style:normal; font-weight:900; font-stretch:112%; font-size:38px; letter-spacing:-.04em; line-height:1.1; opacity:0; transition:opacity .5s; }
+.faces.shown em { opacity:1; }
+.faces.shown button { pointer-events:none!important; }
+.faces.shown button:not(.top) .pic { opacity:.4; }
+.faces.shown .top .pic { box-shadow:0 0 0 4px var(--ball); }
+.answer { min-height:76px; margin-top:16px; }
+
+/* Rally: a run of results in order */
+.rally { display:flex; gap:6px; margin:22px 0 18px; }
+.rally i { flex:1; max-width:34px; aspect-ratio:1; border-radius:50%; border:2px solid; display:grid; place-items:center; font-style:normal; font-weight:800; font-size:13px; }
+.rally i.w { background:var(--ball); color:var(--onball); border-color:var(--ball); }
+
+/* Lights out */
+.dark { position:absolute; inset:0; background:#000; opacity:0; z-index:-1; transition:opacity .12s; }
+.out .dark { opacity:1; }
+.out { color:#fff; }
+.after { display:none; } .out .after, .told .after { display:block; }
+.out .before, .told .before { display:none; }
+.out .after > * { opacity:0; animation:on .5s forwards; }
+.out .after > :nth-child(1) { animation-delay:1.3s; } .out .after > :nth-child(2) { animation-delay:2.6s; } .out .after > :nth-child(3) { animation-delay:3.6s; }
+@keyframes on { to { opacity:1; } }
+
+/* Rick's secret */
+.secret img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:45% 50%; z-index:-1; opacity:0; transition:opacity .6s; }
+.secret.told img { opacity:1; }
+.secret.told { color:#fff; }
+.secret.told::before { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(transparent 45%,rgba(0,0,0,.8)); }
+
+.halves { display:grid; gap:14px; margin-top:26px; }
+.halves div { display:grid; gap:5px; }
+.halves span { font-size:15px; font-weight:600; }
+.halves u { display:block; text-decoration:none; height:46px; background:var(--ball); color:var(--onball); font-weight:900; font-stretch:112%; font-size:22px; padding:0 10px; line-height:46px; min-width:76px; border-radius:3px; }
+
+/* Title race */
+#race { width:100%; flex:1; min-height:0; margin-top:14px; overflow:visible; }
+#race path { fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; opacity:.6; stroke-dasharray:1; stroke-dashoffset:1; }
+#race path.me { stroke:var(--ball); stroke-width:5; opacity:1; }
+.on #race path { animation:draw 2.6s .5s cubic-bezier(.4,0,.3,1) forwards; }
+@keyframes draw { to { stroke-dashoffset:0; } }
+#race text { fill:currentColor; font-size:13px; font-weight:600; }
+#race text.end { font-size:16px; font-weight:800; opacity:0; }
+.on #race text.end { animation:on .4s 2.9s forwards; }
+#race line { stroke:currentColor; opacity:.25; }
+
+/* Excuses */
+.excuses { display:grid; gap:10px; margin-top:auto; }
+.excuses button { text-align:left; padding:14px 16px; border-radius:6px; background:var(--court); border:2px solid currentColor; }
+.excuses q { display:block; quotes:none; font-size:20px; font-weight:700; font-stretch:78%; line-height:1.15; }
+.excuses span { font-size:14px; font-weight:500; }
+.excuses .chosen { background:var(--ball); color:var(--onball); border-color:var(--ball); }
+
+/* Poster */
+.poster { padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
+.sheet { flex:1; min-height:0; display:flex; flex-direction:column; background:#fff; color:#18220d; padding:10px; border-radius:4px; }
+.sheet .shot { position:relative; flex:1; min-height:0; overflow:hidden; }
+.sheet img { position:absolute; width:100%; height:100%; object-fit:cover; object-position:50% 28%; }
+.sheet .shot b { position:absolute; left:14px; bottom:6px; color:#fff; font-size:clamp(64px,22vw,92px); font-weight:800; font-stretch:62%; line-height:.95; text-shadow:0 1px 20px rgba(0,0,0,.5); }
+.sheet h2 { font-size:clamp(30px,9vw,40px); margin:12px 4px 8px; }
+.sheet dl { display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin:0 4px; }
+.sheet dt { font-size:13px; font-weight:500; } .sheet dd { font-size:19px; font-weight:800; font-stretch:85%; line-height:1.15; }
+.sheet .foot { font-size:13px; font-weight:600; margin:12px 4px 2px; }
+.again { display:flex; justify-content:space-between; margin-top:10px; }
+.again button { padding:12px 0; font-weight:700; font-size:16px; text-decoration:underline; text-underline-offset:3px; }
+
+@media (max-height:640px) { h2 { font-size:38px; } p { font-size:15px; } .months p { font-size:13px; } }
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition-duration:.01s!important; animation-duration:.01s!important; animation-delay:0s!important; } }
+</style>
+</head>
+<body>
+<main id="stage">
+  <svg id="court" viewBox="0 0 36 78" preserveAspectRatio="none" aria-hidden="true">
+    <rect x="1" y="1" width="34" height="76"/><path d="M5.2 1V77M30.8 1V77M5.2 18.6H30.8M5.2 59.4H30.8M18 18.6V59.4M0 39H36M18 1V2.6M18 77V75.4"/>
+  </svg>
+  <button class="nav" id="back" aria-label="Back"></button>
+  <button class="nav" id="next" aria-label="Next"></button>
+  <div id="bars" aria-hidden="true"></div>
+  <div id="cards" aria-live="polite"></div>
+  <section id="pick" class="card on">
+    <button data-pick="Rick"><img src="wrapped/rick-action.jpg" alt="" style="object-position:40% 45%"><b>Rick</b></button>
+    <button data-pick="Ed"><img src="wrapped/ed-action.jpg" alt="" style="object-position:50% 40%"><b>Ed</b></button>
+    <button data-pick="Tom"><img src="wrapped/tom-action.jpg" alt="" style="object-position:42% 50%"><b>Tom</b></button>
+    <button data-pick="Jethro"><img src="wrapped/jethro-action.jpg" alt="" style="object-position:62% 50%"><b>Jethro</b></button>
+    <div id="net"><strong>Rat Factor Wrapped 2026</strong><span id="status">Loading the year…</span> <a href="./">Back to scores</a></div>
+  </section>
+</main>
+<script>
+const API = 'https://osbbviimzoqaeyneogtp.supabase.co/rest/v1/matches?select=*&order=created_at';
+const KEY = 'sb_publishable_7LNEQqzEeiCw_giwIWP44g_8M7_cxvz';
+const YEAR = 2026, P = ['Rick','Ed','Tom','Jethro'];
+const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const $ = (s, el = document) => el.querySelector(s);
+const pic = p => `wrapped/${p.toLowerCase()}-action.jpg`;
+
+/* ---------- Numbers. Same scoring rules as index.html ---------- */
+const localDate = iso => {   // calendar date where the matches are played
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone:'Australia/Sydney' }).format(new Date(iso)).split('-').map(Number);
+  return { y, m, d };
+};
+const parse = s => { try { return JSON.parse(s); } catch { return null; } };
+
+function placements(m) {     // mirrors getCanadianPlacements()
+  const tb = parse(m.sets);
+  const tbw = tb && tb.player1 && tb.score1 !== undefined ? (tb.score1 > tb.score2 ? tb.player1 : tb.player2) : null;
+  const s = [1,2,3].map(i => ({ name:m['player'+i], score:m['score_player'+i] || 0 }))
+    .sort((a, b) => b.score - a.score || (a.name === tbw ? -1 : b.name === tbw ? 1 : 0));
+  const out = [];
+  for (let i = 0; i < s.length;) {
+    let n = 1;
+    if (s[i].name !== tbw) while (i + n < s.length && s[i+n].score === s[i].score && s[i+n].name !== tbw) n++;
+    const pts = [3,1,0].slice(i, i+n).reduce((a, b) => a + b, 0) / n;
+    for (let j = 0; j < n; j++) out.push({ ...s[i+j], pos:i+1, pts });
+    i += n;
+  }
+  return out;
+}
+const best10 = a => [...a].sort((x, y) => y - x).slice(0, 10).reduce((s, v) => s + v, 0);
+
+function crunch(rows) {
+  const all = rows.map(m => ({ ...m, on:localDate(m.created_at) }));
+  const isDmac = m => m.player1 === 'DMAC' || m.player2 === 'DMAC';
+  const ms = all.filter(m => m.on.y === YEAR && !isDmac(m) && !m.unfinished
+    && [1,2,3,4].every(i => !m['player'+i] || P.includes(m['player'+i])));
+  const D = { ms, dmac:all.filter(m => isDmac(m) && !m.unfinished && m.on.y <= YEAR), by:{}, race:[] };
+  P.forEach(p => D.by[p] = { res:[], beatenBy:{}, pairs:{}, rf:[], h2h:{} });
+  const add = (p, m, w) => D.by[p].res.push({ m, w, mo:m.on.m, d:m.on.d });
+  const lost = (p, q) => D.by[p].beatenBy[q] = (D.by[p].beatenBy[q] || 0) + 1;
+
+  for (const m of ms) {
+    if (m.match_type === 'canadian') {
+      const r = placements(m);
+      r.forEach(a => { add(a.name, m, a.pos === 1); D.by[a.name].rf.push(a.pts); r.forEach(b => a.pos > b.pos && lost(a.name, b.name)); });
+      D.race.push({ on:m.on, pts:Object.fromEntries(P.map(p => [p, best10(D.by[p].rf)])) });
+    } else if (m.match_type === 'doubles') {
+      for (const t of [[m.player1, m.player2], [m.player3, m.player4]]) {
+        const w = t.includes(m.winner1) && t.includes(m.winner2);
+        t.forEach((p, i) => {
+          add(p, m, w);
+          const k = D.by[p].pairs[t[1-i]] ||= { w:0, l:0 }; w ? k.w++ : k.l++;
+          if (!w) { lost(p, m.winner1); lost(p, m.winner2); }
+        });
+      }
+    } else {
+      [m.player1, m.player2].forEach((p, i) => {
+        const o = i ? m.player1 : m.player2, w = m.winner1 === p;
+        add(p, m, w); (D.by[p].h2h[o] ||= []).push(w); if (!w) lost(p, o);
+      });
+    }
+  }
+  P.forEach(p => { const b = D.by[p]; b.n = b.res.length; b.w = b.res.filter(r => r.w).length; b.pts = best10(b.rf); });
+  const t = localDate(new Date());
+  D.daysLeft = t.y > YEAR ? 0 : Math.round((Date.UTC(YEAR,11,31) - Date.UTC(t.y,t.m-1,t.d)) / 864e5) + 1;
+  D.tied = D.by.Tom.pts === D.by.Ed.pts;
+  return D;
+}
+
+/* ---------- Words ---------- */
+const MONTHS = {
+  Ed: ['Beat Tom in a tiebreak, 7–1.', 'Gave Jethro a bagel. 6–0.', 'Four wins from five. Your best month.', 'The lights go out. More on that shortly.',
+    '“Some dude got Ed’s phone number.”', '18 points in one Rat Factor. Nobody scored more all year.', 'Two Rat Factor wins. You led the title race by 12.',
+    'Eight matches, five wins.', 'Tom, 6–3, 6–0. Moving on.', 'From the match notes: “Ed frustrated”.', 'Ten Rat Factor wins. The perfect 30.', 'Two doubles wins with Tom. Peace, briefly.'],
+  Tom: ['Two doubles wins and your first Rat Factor.', 'Five from five. Nobody had a better month.', '6–3, 6–0, 6–2 with Jethro. Then three losses.', 'A clear Rat Factor lead. Then the lights went out.',
+    'Down 1–4 to Jethro. Won it anyway.', 'Your calf goes. More on that shortly.', 'Lost to Jethro in straight sets. It happened.', 'Beat Ed 7–5. Lost to him the next day.',
+    '6–3, 6–0 over Ed. Not close.', 'Two Rat Factor wins in a week.', 'You catch Ed at 28–28. It lasts eight days.', r => r.every(x => x.w) ? 'Unbeaten.' : 'Finished strong.'],
+  Rick: ['Won the first Rat Factor of the year by one point.', 'Two matches, no wins.', 'Beat Tom and Jethro twice with Ed.', 'Two from two, one on a 10–5 tiebreak.',
+    'Six sets of doubles with Tom. You won all six.', '“Tough grind. Distractions. Moisture.”', 'Tom plays with Jethro. You lose 4–6, 1–6.', 'Won the first set 6–1. Lost the match.',
+    'Lost to Ed 6–3. Same score as last month.', 'One match, one win, 9–7 in the breaker.', 'Beat Ed and Tom with Jethro, 6–3.', 'Lost one 8–7. Cruel.'],
+  Jethro: ['Two matches, two losses. Early days.', 'Nought from six. Ed 6–0. Tom 6–1.', 'First win of the year. Thanks, Tom.', 'Beat Ed and Tom with Rick, 6–4.',
+    'You beat Ed. He blames two surfs and a beer.', 'Three losses. One set was 4–0.', 'Beat Tom 6–4, 6–3. No excuses in the notes.', 'Lost the first set 6–1. Won anyway, with Tom.',
+    '6–6–6 with Ed and Tom. Never finished.', '“J the best of all us.”', 'Beat Ed and Tom with Rick. Again.', 'Tom ruins Christmas, 6–2, 6–4.'],
+};
+const TURNOUT = { Ed:'More than anyone.', Tom:'Only Ed played more.', Rick:'The fewest of the four. We missed you.', Jethro:'Some of them went quite well.' };
+const EXCUSES = [
+  ['Ed had 2 surfs and a beer.. distracted by a french man and a lot of children in the park.', 'Ed, after losing to Jethro in May', 'Two surfs and a beer'],
+  ['Jethro plays with VCORE98 Sand beige and frames & launches', 'Jethro, scoring 3 in July', 'The new racquet'],
+  ['kicked off due to south americans', 'All four of you, in August', 'South Americans'],
+  ['Comedown championship', 'Ed and Tom, in November', 'Comedown championship'],
+];
+const poll = { get:p => { try { return localStorage.getItem('wrapped26-' + p); } catch { return null; } }, set:(p, v) => { try { localStorage.setItem('wrapped26-' + p, v); } catch {} } };
+const title = (p, D) => ({ Ed:'The perfect 30', Tom:D.tied ? 'Best player, half a crown' : D.daysLeft ? 'Best player, no crown yet' : 'Best player, no crown', Rick:'Better with Tom', Jethro:'The slow burn' })[p];
+const ord = n => ['','first','second','third','fourth'][n];
+const fmt = n => Number.isInteger(n) ? n : +n.toFixed(2);
+const num = n => ['none','one','two','three','four','five'][n] ?? n;
+
+/* ---------- Cards: { court:[x%, y%, zoom, turn], cls, html, enter } ----------
+   Text sits in the backcourt, where no lines run through it. */
+const above = (y, turn = 0, z = 3.7) => [0, (y - .5 + .4872 * z) * 100, z, turn];   // baseline at height y, court below it
+const below = (y, z = 4) => [0, (y - .5 - .4872 * z) * 100, z, 0];                  // baseline at height y, court above it
+const net = y => [60, (y - .5) * 100, 3.4, 0];                                       // just the net, at height y
+const film = (src, inner) => ({ cls:'film', court:[0,0,1,0], html:`<video src="wrapped/${src}.mp4" poster="wrapped/${src}.jpg" muted loop playsinline preload="auto"></video><div>${inner}</div>` });
+
+function yearCard(p, D) {
+  const mine = new Set(D.by[p].res.map(r => r.mo + '-' + r.d)), any = new Set(D.ms.map(m => m.on.m + '-' + m.on.d));
+  const rows = MON.map((n, i) => `<div><span>${n.slice(0,3)}</span>${Array.from({ length:new Date(YEAR, i+1, 0).getDate() }, (_, d) => {
+    const k = (i+1) + '-' + (d+1); return `<i class="${mine.has(k) ? 'me' : any.has(k) ? 'other' : ''}"></i>`; }).join('')}</div>`).join('');
+  return { court:below(.88), html:`<h2>${D.ms.length} matches. You played ${D.by[p].n}.</h2><p>${TURNOUT[p]}</p><div id="year">${rows}</div><p class="push small">Solid balls are days you played. Rings are days they played without you.</p>` };
+}
+function monthsCard(p, D, from) {
+  const res = D.by[p].res.filter(r => r.mo > from && r.mo <= from + 6), w = res.filter(r => r.w).length;
+  const li = MON.slice(from, from+6).map((n, i) => {
+    const r = res.filter(x => x.mo === from+i+1), c = MONTHS[p][from+i];
+    return `<li><b>${n}</b><span class="balls" role="img" aria-label="${r.filter(x => x.w).length} wins from ${r.length}">${r.map(x => `<i class="${x.w ? 'w' : ''}"></i>`).join('')}</span><p>${typeof c === 'function' ? c(r) : c}</p></li>`;
+  }).join('');
+  return { court:above(.18, from ? 180 : 0), html:`<h2>${from ? 'Change ends.' : 'First half.'}<br>${w} ${w === 1 ? 'win' : 'wins'} from ${res.length}</h2><ul class="months">${li}</ul>` };
+}
+function guessCard(p, D) {
+  const b = D.by[p].beatenBy, others = P.filter(x => x !== p), top = others.reduce((a, c) => (b[c]||0) > (b[a]||0) ? c : a);
+  return { court:above(.42, 0, 3.2), html:`<h2>Who beat you the most this year?</h2><p class="hint">Take a guess.</p>
+    <div class="faces">${others.map(o => `<button data-guess="${o}" class="${o === top ? 'top' : ''}"><span class="pic"><img src="${pic(o)}" alt="" style="transform-origin:${{Rick:'42% 36%',Ed:'50% 30%',Tom:'44% 48%',Jethro:'62% 50%'}[o]}"></span><b>${o}</b><em>${b[o]||0}</em></button>`).join('')}</div>
+    <p class="answer small">Counts singles, doubles and finishing above you in Rat Factor.</p>`,
+    click(el, t) { const g = t.closest('[data-guess]')?.dataset.guess; if (!g) return;
+      $('.faces', el).classList.add('shown'); $('h2', el).textContent = g === top ? `Yep. ${top}.` : `Wasn’t ${g}. It was ${top}.`;
+      $('.hint', el).textContent = `${top} got the better of you ${b[top]} times.`; } };
+}
+function rivalryCard(p, D) {
+  const o = p === 'Ed' ? 'Tom' : 'Ed', r = D.by[p].h2h[o], w = r.filter(Boolean).length, l = r.length - w, last = r.slice(-5).filter(Boolean).length;
+  const lead = last >= 3 ? `You’ve taken ${num(last)} of the last five.` : `${o} has taken ${num(5-last)} of the last five.`;
+  return { court:net(.34), html:`<h2>You and ${o} played singles ${r.length} times</h2><div class="push"><div class="score">${w}–${l}</div>
+    <div class="rally" role="img" aria-label="Results in order">${r.map(x => `<i class="${x ? 'w' : ''}">${(x ? p : o)[0]}</i>`).join('')}</div>
+    <p>${lead}${p === 'Ed' ? ' And one of your wins was his calf giving out.' : ' And one of his wins was your calf giving out.'}</p></div>` };
+}
+const PERSONAL = {
+  Ed: D => [{ court:net(.62), html:`<div class="dark"></div><div class="before"><h2>April. Rain delays. Tom has a clear lead.</h2><p>You need a miracle.</p></div>
+      <div class="after push"><h2>The lights go out.</h2><p>You win the point anyway.</p><p>Ed 14, Tom 12, Jethro 8.</p></div><button class="cta push before" data-dark>Kill the lights</button>`,
+      click(el, t) { if (t.closest('[data-dark]')) el.classList.add('out'); }, leave(el) { el.classList.remove('out'); } }, rivalryCard('Ed', D)],
+  Tom: D => [rivalryCard('Tom', D), { court:above(.3), html:`<h2>June. You and Ed are level.</h2><div class="push"><div class="score">5–5</div><p style="margin-top:18px">Then your calf goes. Ed gets the win.</p><p>The next day you played doubles on it, with a sore knee too, and won.</p></div>` }],
+  Rick: D => {
+    const k = D.by.Rick.pairs.Tom, b = D.by.Rick, w = b.w - k.w, n = b.n - k.w - k.l, wins = b.res.filter(r => r.w && r.m.match_type === 'canadian').length;
+    return [{ cls:'secret', court:above(.74, 180), html:`<img src="${pic('Tom')}" alt=""><div class="before"><h2>With one particular partner, you were</h2><div class="score" style="margin-top:14px">${k.w}–${k.l}</div><p style="margin-top:18px">Without him, you won ${w} from ${n}.</p></div>
+        <button class="cta push before" data-secret>What’s my secret?</button><div class="after push"><h2>It’s Tom.</h2><p>${k.l ? `${k.w} wins from ${k.w + k.l}` : 'Never lost'} together. Everyone else, take note.</p></div>`,
+        click(el, t) { if (t.closest('[data-secret]')) el.classList.add('told'); }, leave(el) { el.classList.remove('told'); } },
+      { court:net(.38), html:`<h2>You won Rat Factor ${wins === 2 ? 'twice' : wins + ' times'}</h2><p>January, by a single point. And then June.</p><div class="push"><blockquote>“Tough grind. Distractions. Moisture. Dr Tom late charge but couldn’t convert”</blockquote><p style="margin-top:16px">Rick 13, Tom 10, Ed 7.</p></div>` }];
+  },
+  Jethro: D => {
+    const half = p => [0, 6].map(f => { const r = D.by[p].res.filter(x => x.mo > f && x.mo <= f+6); return r.filter(x => x.w).length / r.length * 100; });
+    const [a, b] = half('Jethro'), top = P.every(p => p === 'Jethro' || half(p)[1] - half(p)[0] < b - a);
+    let s = 0; while (!D.by.Jethro.res[s].w) s++;
+    const dl = D.dmac.filter(m => m.winner1 === 'DMAC').length;
+    return [{ court:above(.56, 180), html:`<h2>You started the year 0–${s}</h2><div class="halves"><div><span>Win rate, January to June</span><u style="width:${a*2.6}%">${Math.round(a)}%</u></div><div><span>Win rate, July to December</span><u style="width:${b*2.6}%">${Math.round(b)}%</u></div></div>
+        ${top ? '<p style="margin-top:18px">Nobody improved more.</p>' : ''}<div class="push"><blockquote>“J the best of all us whom were all in form”</blockquote><p style="margin-top:12px">Match notes, 18 October. You won with 14.</p></div>` },
+      film('dmac', `<div class="score">${D.dmac.length - dl}–${dl}</div><p style="margin-top:14px">You against DMAC, all time.</p><p>This year you had a set point and a match point. “Gone begging.”</p>`)];
+  },
+};
+function raceCard(p, D) {
+  const W = 340, H = 410, L = 0, R = 82, top = 10, bot = 26, end = D.race.at(-1).pts;
+  const day = o => (Date.UTC(YEAR, o.m-1, o.d) - Date.UTC(YEAR,0,1)) / 864e5, X = d => L + d / 364 * (W-L-R), Y = v => H - bot - v / 30 * (H-top-bot);
+  const path = q => { let d = `M${X(0)} ${Y(0)}`; D.race.forEach(r => d += `H${X(day(r.on)).toFixed(1)}V${Y(r.pts[q]).toFixed(1)}`); return d + `H${X(364)}`; };
+  const order = [...P.filter(x => x !== p), p], groups = {};
+  P.forEach(q => (groups[end[q]] ||= []).push(q));
+  const svg = `<svg id="race" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rat Factor points through the year: ${P.map(q => q + ' ' + fmt(end[q])).join(', ')}">
+    ${[10,20,30].map(v => `<line x1="0" x2="${X(364)}" y1="${Y(v)}" y2="${Y(v)}"/><text x="0" y="${Y(v)-5}">${v}</text>`).join('')}
+    ${[0,3,6,9].map(i => `<text x="${X(day({ m:i+1, d:1 }))}" y="${H-4}">${MON[i].slice(0,3)}</text>`).join('')}
+    ${order.map(q => `<path pathLength="1" class="${q === p ? 'me' : ''}" d="${path(q)}"/>`).join('')}
+    ${Object.entries(groups).map(([v, q]) => `<text class="end" x="${X(364)+7}" y="${Y(+v)+(q.length > 1 ? -4 : 5)}">${q.map((n, i) => `<tspan x="${X(364)+7}" dy="${i ? 17 : 0}">${n} ${fmt(+v)}</tspan>`).join('')}</text>`).join('')}</svg>`;
+  const rank = 1 + P.filter(q => end[q] > end[p]).length, gap = end.Ed - end.Tom, left = D.daysLeft;
+  const still = left ? `One more Tom win ties it. ${left === 1 ? 'Today is the last day.' : `${left} days left.`}` : '';
+  let h, s;
+  if (D.tied) { h = p === 'Ed' || p === 'Tom' ? 'A dead heat at 30' : `You finished on ${fmt(end[p])}`; s = 'Ed and Tom share the Rat Factor title. Thirty is the most anyone can score.'; }
+  else if (p === 'Ed') { h = left ? 'You’re on a perfect 30' : 'Champion, with a perfect 30'; s = left ? `Nobody can pass you. ${still}` : `Tom got within ${fmt(gap)}.`; }
+  else if (p === 'Tom') { h = `${fmt(gap)} points off Ed`; s = left ? `You were 12 behind in July. ${still.replace('Tom win', 'Rat Factor win')}` : 'You were 12 behind in July. So close.'; }
+  else { h = `You’re ${ord(rank)} on ${fmt(end[p])} points`; s = left ? `Ed leads Tom by ${fmt(gap)}. ${still}` : `Ed took the title from Tom by ${fmt(gap)}.`; }
+  return { court:below(.93, 4.3), html:`<h2>${h}</h2><p>${s}</p>${svg}<p class="small" style="margin-top:10px">Rat Factor title race. Best ten results count.</p>` };
+}
+function excuseCard(p) {
+  return { court:above(.3), html:`<h2>Pick the excuse of the year</h2><p>All real. All from the match notes.</p><div class="excuses">${EXCUSES.map((e, i) => `<button data-ex="${i}" class="${poll.get(p) === String(i) ? 'chosen' : ''}"><q>${e[0].replace('&', '&amp;')}</q><span>${e[1]}</span></button>`).join('')}</div>`,
+    click(el, t) { const b = t.closest('[data-ex]'); if (!b) return; el.querySelectorAll('.chosen').forEach(x => x.classList.remove('chosen')); b.classList.add('chosen'); poll.set(p, b.dataset.ex); } };
+}
+function posterCard(p, D) {
+  const b = D.by[p];
+  const mo = MON.map((n, i) => { const r = b.res.filter(x => x.mo === i+1); return { n, k:r.length, w:r.filter(x => x.w).length }; }).filter(x => x.k > 1).sort((x, y) => y.w/y.k - x.w/x.k || y.w - x.w)[0];
+  const [mate, r] = Object.entries(b.pairs).sort(([,x], [,y]) => y.w/(y.w+y.l) - x.w/(x.w+x.l))[0];
+  return { cls:'poster', court:[0,0,1,0], html:`<div class="sheet"><div class="shot"><img src="${pic(p)}" alt=""><b>${p}</b></div><h2>${title(p, D)}</h2>
+    <dl><div><dt>Won and lost</dt><dd>${b.w}–${b.n - b.w}</dd></div><div><dt>Rat Factor points</dt><dd>${fmt(b.pts)}</dd></div>
+    <div><dt>Best month</dt><dd>${mo.n.slice(0,3)}, ${mo.w} from ${mo.k}</dd></div><div><dt>Best partner</dt><dd>${mate}, ${r.w}–${r.l}</dd></div></dl>
+    <p class="foot"></p></div><div class="again"><button data-restart>Watch again</button><button data-home>See someone else’s</button></div>`,
+    enter(el) { const v = poll.get(p); $('.foot', el).textContent = v ? `Excuse of the year: ${EXCUSES[v][2]}` : 'Rat Factor Wrapped 2026'; },
+    click(el, t) { if (t.closest('[data-restart]')) go(0); if (t.closest('[data-home]')) home(); } };
+}
+const deck = (p, D) => [
+  film(p.toLowerCase(), `<h1>${p}</h1><p>This was your 2026. Tap to start.</p>`),
+  yearCard(p, D), monthsCard(p, D, 0), monthsCard(p, D, 6), guessCard(p, D), ...PERSONAL[p](D), raceCard(p, D), excuseCard(p),
+  film('hug', `<h2>${D.ms.length} matches, and you still like each other</h2>`), posterCard(p, D),
+];
+
+/* ---------- Running it ---------- */
+let D, cards = [], at = 0;
+const stage = $('#stage'), box = $('#cards'), court = $('#court');
+
+function open(p) {
+  if (!D) return;
+  cards = deck(p, D); stage.dataset.p = p;
+  box.innerHTML = cards.map(c => `<section class="card ${c.cls || ''}">${c.html}</section>`).join('');
+  $('#bars').innerHTML = cards.map(() => '<i></i>').join('');
+  $('#pick').classList.remove('on'); history.replaceState(null, '', '#' + p.toLowerCase());
+  at = 0; go(0);
+}
+function home() {
+  box.innerHTML = ''; $('#bars').innerHTML = ''; cards = []; delete stage.dataset.p; court.style.transform = '';
+  $('#pick').classList.add('on'); history.replaceState(null, '', location.pathname + location.search);
+}
+function go(i) {
+  if (!cards.length) return;
+  if (i < 0) return home();
+  if (i >= cards.length) return;
+  const els = box.children;
+  if (i !== at) cards[at].leave?.(els[at]);
+  at = i;
+  [...els].forEach((el, k) => { el.classList.toggle('on', k === i); el.inert = k !== i; const v = $('video', el); if (v) k === i ? v.play().catch(() => {}) : v.pause(); });
+  [...$('#bars').children].forEach((b, k) => b.classList.toggle('done', k <= i));
+  $('#bars').style.color = (cards[i].cls === 'film') ? '#fff' : '';
+  const [x, y, z, r] = cards[i].court; court.style.transform = `translate(${x}%,${y}%) scale(${z}) rotate(${r}deg)`;
+  cards[i].enter?.(els[i]);
+}
+$('#next').onclick = () => go(at + 1);
+$('#back').onclick = () => go(at - 1);
+box.addEventListener('click', e => cards[at]?.click?.(box.children[at], e.target));
+document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(at + 1); if (e.key === 'ArrowLeft') go(at - 1); });
+$('#pick').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) open(b.dataset.pick); if (e.target.id === 'retry') load(); });
+
+async function load() {
+  const s = $('#status'); s.textContent = 'Loading the year…';
+  try {
+    const r = await fetch(API, { headers:{ apikey:KEY } });
+    if (!r.ok) throw new Error(r.status);
+    D = crunch(await r.json());
+    s.textContent = 'Tap yourself';
+    const p = P.find(x => '#' + x.toLowerCase() === location.hash); if (p) open(p);
+  } catch (err) { console.error(err); s.innerHTML = 'The matches didn’t load. <button id="retry">Try again</button>'; }
+}
+load();
+</script>
+</body>
+</html>

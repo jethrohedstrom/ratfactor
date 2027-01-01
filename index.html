@@ -193,22 +193,23 @@
         }
 
         /* Sub-tabs within composite sections */
-        /* Championship season switcher (Home + Rat Factor tab) */
-        .season-picker { display: flex; gap: 8px; margin-bottom: 14px; }
-        .season-picker:empty { display: none; }
-        .season-btn {
+        /* Links between the current championship and past seasons (Rat Factor tab) */
+        .season-link {
+            display: block;
+            width: 100%;
             min-height: 44px;
-            padding: 0 16px;
-            background: transparent;
-            border: 2px solid var(--border-subtle);
-            border-radius: 8px;
-            color: var(--text-muted);
+            margin-top: 10px;
+            background: none;
+            border: none;
+            color: var(--accent-yellow);
             font-family: 'Space Mono', monospace;
             font-size: 0.85rem;
-            font-weight: 700;
+            text-decoration: underline;
+            text-underline-offset: 4px;
             cursor: pointer;
         }
-        .season-btn.active { border-color: var(--accent-yellow); color: var(--accent-yellow); }
+        .season-start { text-align: center; color: var(--text-muted); font-size: 0.85rem; line-height: 1.6; }
+        .season-start .btn-submit { margin-top: 14px; }
 
         .sub-tabs {
             display: flex;
@@ -346,21 +347,43 @@
         }
 
         /* Cards */
-        /* Wrapped banner on Home */
-        .wrapped-banner {
-            display: block;
-            margin-bottom: 20px;
+        /* Last season on Home: final standings as a photo podium, with Wrapped attached */
+        .last-season {
+            margin-bottom: 15px;
+            border: 1px solid var(--border-subtle);
             border-radius: 12px;
             overflow: hidden;
+            background: var(--bg-card);
+        }
+        .last-season .card-title { margin: 0; padding: 18px 16px 14px; }
+        .podium {
+            display: grid;
+            grid-template-columns: 1.7fr 1fr 1fr 1fr;
+            gap: 2px;
+            width: 100%;
+            background: none;
+            border: none;
+            color: var(--text-light);
+            font-family: 'Bebas Neue', sans-serif;
+            text-align: center;
+            cursor: pointer;
+        }
+        .podium-photo { display: block; height: 150px; overflow: hidden; }
+        .podium-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .podium-name { display: block; padding-top: 10px; font-size: 1.15rem; line-height: 1.1; letter-spacing: 1px; }
+        .podium-points { display: block; min-height: 2.6rem; padding-bottom: 14px; font-size: 1.15rem; line-height: 1.3; color: var(--text-muted); }
+        .podium-place:first-child .podium-name,
+        .podium-place:first-child .podium-points { color: var(--accent-yellow); }
+        .wrapped-link {
+            display: block;
+            padding: 14px 16px;
             background: var(--accent-yellow);
             color: var(--bg-dark);
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-align: center;
             text-decoration: none;
         }
-        .wrapped-faces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; background: #fff; border-bottom: 3px solid #fff; }
-        .wrapped-faces img { width: 100%; height: 120px; object-fit: cover; transform: scale(1.7); display: block; }
-        .wrapped-faces i { overflow: hidden; }
-        .wrapped-title { display: block; padding: 12px 16px 0; font-family: 'Bebas Neue', sans-serif; font-size: 2rem; line-height: 1; }
-        .wrapped-sub { display: block; padding: 2px 16px 14px; font-size: 0.85rem; font-weight: 700; }
 
         .card {
             background: var(--bg-card);
@@ -4345,20 +4368,36 @@
 
         <!-- HOME SECTION -->
         <section id="home" class="section active">
-            <a class="wrapped-banner" href="wrapped.html">
-                <span class="wrapped-faces" aria-hidden="true">
-                    <i><img src="wrapped/rick-action.jpg" alt="" style="transform-origin:42% 36%"></i>
-                    <i><img src="wrapped/ed-action.jpg" alt="" style="transform-origin:50% 30%"></i>
-                    <i><img src="wrapped/tom-action.jpg" alt="" style="transform-origin:44% 48%"></i>
-                    <i><img src="wrapped/jethro-action.jpg" alt="" style="transform-origin:62% 50%"></i>
-                </span>
-                <span class="wrapped-title">Rat Factor Wrapped 2026</span>
-                <span class="wrapped-sub">Your year is in. Tap to watch.</span>
-            </a>
+            <!-- Placeholder order is the 2026 finish; renderLastSeason() fills in the real standings -->
+            <div class="last-season">
+                <h2 class="card-title" id="lastSeasonTitle">🏆 2026 Final Standings</h2>
+                <button type="button" class="podium" id="lastSeasonPodium">
+                    <span class="podium-place">
+                        <span class="podium-photo"><img src="wrapped/ed-action.jpg" alt="" style="transform:scale(1.7);transform-origin:50% 30%"></span>
+                        <span class="podium-name">Ed</span>
+                        <span class="podium-points"></span>
+                    </span>
+                    <span class="podium-place">
+                        <span class="podium-photo"><img src="wrapped/tom-action.jpg" alt="" style="transform:scale(1.7);transform-origin:44% 48%"></span>
+                        <span class="podium-name">Tom</span>
+                        <span class="podium-points"></span>
+                    </span>
+                    <span class="podium-place">
+                        <span class="podium-photo"><img src="wrapped/jethro-action.jpg" alt="" style="transform:scale(1.7);transform-origin:62% 50%"></span>
+                        <span class="podium-name">Jethro</span>
+                        <span class="podium-points"></span>
+                    </span>
+                    <span class="podium-place">
+                        <span class="podium-photo"><img src="wrapped/rick-action.jpg" alt="" style="transform:scale(1.7);transform-origin:42% 36%"></span>
+                        <span class="podium-name">Rick</span>
+                        <span class="podium-points"></span>
+                    </span>
+                </button>
+                <a class="wrapped-link" href="wrapped.html">Watch Rat Factor Wrapped 2026</a>
+            </div>
 
             <div class="card">
-                <h2 class="card-title">🐀 Rat Factor Championship</h2>
-                <div class="season-picker"></div>
+                <h2 class="card-title">🐀 <span id="championshipTitle">Rat Factor Championship</span></h2>
                 <div id="leaderboard" class="loading">
                     <div class="spinner"></div>
                 </div>
@@ -4458,11 +4497,12 @@
                 </div>
 
                 <div id="rf-championship" class="sub-section active">
-                    <div class="season-picker"></div>
+                    <h3 class="card-title" id="rfSeasonTitle"></h3>
                     <div id="rfLeaderboard">
                         <div class="loading"><div class="spinner"></div></div>
                     </div>
                     <div id="rfChampionshipFooter"></div>
+                    <div id="rfSeasonLinks"></div>
                 </div>
 
                 <div id="rf-history" class="sub-section">
@@ -4879,6 +4919,14 @@
             'Jethro': 'jethro images/diesel.png'
         };
 
+        // Action shots for the Home podium, each cropped towards the player
+        const ACTION_PHOTOS = {
+            'Ed': { src: 'wrapped/ed-action.jpg', crop: 'transform:scale(1.7);transform-origin:50% 30%' },
+            'Tom': { src: 'wrapped/tom-action.jpg', crop: 'transform:scale(1.7);transform-origin:44% 48%' },
+            'Jethro': { src: 'wrapped/jethro-action.jpg', crop: 'transform:scale(1.7);transform-origin:62% 50%' },
+            'Rick': { src: 'wrapped/rick-action.jpg', crop: 'transform:scale(1.7);transform-origin:42% 36%' },
+        };
+
         const ALL_PLAYERS = [...PLAYERS, 'DMAC'];
         const isDMACMatch = (m) =>
             m.player1 === 'DMAC' || m.player2 === 'DMAC' ||
@@ -4997,6 +5045,7 @@
                     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
                     tab.classList.add('active');
                     document.getElementById(tab.dataset.section).classList.add('active');
+                    if (tab.dataset.section === 'ratfactor') selectSeason(null); // always open on the current season
                     if (tab.dataset.section === 'ratfactor') scrollRFLeaderboardToLatest();
                 });
             });
@@ -5801,7 +5850,7 @@
                 // Unfinished sessions are recorded but must not contribute to any stat
                 dmacMatches = allDmacMatches.filter(m => !m.unfinished);
                 matches = allMatches.filter(m => !m.unfinished);
-                renderSeasonPickers();
+                renderLastSeason();
                 renderLeaderboard();
                 renderQuarterlyDoubles();
                 renderInsights();
@@ -6091,36 +6140,68 @@
         }
 
         // Render leaderboard - WSL Championship style with event columns
-        // Season shown on both championship leaderboards; null = the current year
+        // Season shown on the Rat Factor tab; null = the current year
         let selectedSeason = null;
 
-        function renderSeasonPickers() {
+        function getPastSeasons() {
             const thisYear = new Date().getFullYear();
-            const years = [...new Set([
-                thisYear,
-                ...matches.filter(m => m.match_type === 'canadian')
-                    .map(m => new Date(m.created_at).getFullYear())
-            ])].sort((a, b) => b - a);
-            const shown = selectedSeason || thisYear;
-
-            // No switcher needed until there is more than one season
-            const html = years.length < 2 ? '' : years.map(y => `
-                <button type="button" class="season-btn${y === shown ? ' active' : ''}"
-                    aria-pressed="${y === shown}" onclick="selectSeason(${y})">${y}</button>
-            `).join('');
-            document.querySelectorAll('.season-picker').forEach(el => { el.innerHTML = html; });
+            return [...new Set(matches.filter(m => m.match_type === 'canadian')
+                .map(m => new Date(m.created_at).getFullYear()))]
+                .filter(y => y < thisYear)
+                .sort((a, b) => b - a);
         }
 
         function selectSeason(year) {
             selectedSeason = year;
-            renderSeasonPickers();
-            renderLeaderboard();
             renderRFLeaderboard();
         }
 
-        function computeChampionshipStandings() {
+        function openSeasonResults(year) {
+            navigateToSubTab('ratfactor', 'rf-championship');
+            selectSeason(year);
+        }
+
+        function seasonStartHTML() {
+            return `
+                <div class="season-start">
+                    No matches yet. The first win is worth 3 points.
+                    <button type="button" class="btn-submit" onclick="navigateToSubTab('ratfactor', 'rf-log')">Log the first match</button>
+                </div>`;
+        }
+
+        // Home: last season's final standings as a photo podium, champion first
+        function renderLastSeason() {
+            const [year] = getPastSeasons();
+            if (!year) return;
+            const { standings } = computeChampionshipStandings(year);
+            document.getElementById('lastSeasonTitle').textContent = `🏆 ${year} Final Standings`;
+            const podium = document.getElementById('lastSeasonPodium');
+            podium.onclick = () => openSeasonResults(year);
+            podium.innerHTML = standings.map(player => {
+                const rank = standings.findIndex(p => p.points === player.points) + 1;
+                const photo = ACTION_PHOTOS[player.name];
+                return `
+                    <span class="podium-place">
+                        <span class="podium-photo"><img src="${photo.src}" alt="" style="${photo.crop}"></span>
+                        <span class="podium-name">${rank === 1 ? 'Champion ' : ''}${player.name}</span>
+                        <span class="podium-points">${fmtPts(player.points)} pts</span>
+                    </span>`;
+            }).join('');
+        }
+
+        // Rat Factor tab: season heading, plus the way to and from past seasons
+        function renderSeasonNav(year, isFinal) {
             const thisYear = new Date().getFullYear();
-            const currentYear = selectedSeason || thisYear;
+            document.getElementById('rfSeasonTitle').textContent = isFinal ? `${year} Final Standings` : `${year} Championship`;
+            document.getElementById('rfSeasonLinks').innerHTML = isFinal
+                ? `<button type="button" class="season-link" onclick="selectSeason(null)">Back to ${thisYear}</button>`
+                : getPastSeasons().map(y =>
+                    `<button type="button" class="season-link" onclick="selectSeason(${y})">See ${y} final standings</button>`).join('');
+        }
+
+        function computeChampionshipStandings(season) {
+            const thisYear = new Date().getFullYear();
+            const currentYear = season || thisYear;
             const isFinal = currentYear < thisYear;
             const canadianMatches = matches.filter(m =>
                 m.match_type === 'canadian' &&
@@ -6202,11 +6283,12 @@
         // The full per-event grid lives on the Rat Factor tab (renderRFLeaderboard).
         function renderLeaderboard() {
             const container = document.getElementById('leaderboard');
-            const { currentYear, isFinal, canadianMatches, standings } = computeChampionshipStandings();
+            const { currentYear, canadianMatches, standings } = computeChampionshipStandings();
+            document.getElementById('championshipTitle').textContent = `${currentYear} Championship`;
 
             if (canadianMatches.length === 0) {
                 container.classList.remove('loading');
-                container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🐀</div>No ${currentYear} Rat Factor matches yet</div>`;
+                container.innerHTML = seasonStartHTML();
                 return;
             }
 
@@ -6224,7 +6306,7 @@
                             <div class="leaderboard-avatar">${avatarContent}</div>
                             <div class="leaderboard-name-group">
                                 <div class="leaderboard-name">${player.name}</div>
-                                <div class="leaderboard-substat">${isFinal ? `${player.played} played` : `🥇+${fmtPts(player.nextWin)} 🥈+${fmtPts(player.nextSecond)}`}</div>
+                                <div class="leaderboard-substat">🥇+${fmtPts(player.nextWin)} 🥈+${fmtPts(player.nextSecond)}</div>
                             </div>
                         </div>
                         <div class="leaderboard-total">${fmtPts(player.points)}</div>
@@ -6241,12 +6323,13 @@
             const container = document.getElementById('rfLeaderboard');
             if (!container) return;
 
-            const { currentYear, isFinal, canadianMatches, standings } = computeChampionshipStandings();
+            const { currentYear, isFinal, canadianMatches, standings } = computeChampionshipStandings(selectedSeason);
+            renderSeasonNav(currentYear, isFinal);
 
             if (canadianMatches.length === 0) {
                 const emptyFooter = document.getElementById('rfChampionshipFooter');
                 if (emptyFooter) emptyFooter.innerHTML = '';
-                container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🐀</div>No ${currentYear} Rat Factor matches yet</div>`;
+                container.innerHTML = seasonStartHTML();
                 return;
             }
 
@@ -6325,7 +6408,7 @@
             const maxPlayed = Math.max(...standings.map(p => p.played));
             const capActive = maxPlayed > 10;
             const subtitleText = isFinal
-                ? `${currentYear} SEASON • FINAL STANDINGS`
+                ? `BEST 10 RESULTS COUNTED`
                 : capActive
                 ? `${currentYear} SEASON • BEST 10 RESULTS COUNT`
                 : `${currentYear} SEASON • ALL RESULTS COUNT SO FAR — BEST 10 ONCE YOU PASS 10`;

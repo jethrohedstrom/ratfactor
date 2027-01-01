@@ -193,6 +193,23 @@
         }
 
         /* Sub-tabs within composite sections */
+        /* Championship season switcher (Home + Rat Factor tab) */
+        .season-picker { display: flex; gap: 8px; margin-bottom: 14px; }
+        .season-picker:empty { display: none; }
+        .season-btn {
+            min-height: 44px;
+            padding: 0 16px;
+            background: transparent;
+            border: 2px solid var(--border-subtle);
+            border-radius: 8px;
+            color: var(--text-muted);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .season-btn.active { border-color: var(--accent-yellow); color: var(--accent-yellow); }
+
         .sub-tabs {
             display: flex;
             gap: 6px;
@@ -4341,6 +4358,7 @@
 
             <div class="card">
                 <h2 class="card-title">🐀 Rat Factor Championship</h2>
+                <div class="season-picker"></div>
                 <div id="leaderboard" class="loading">
                     <div class="spinner"></div>
                 </div>
@@ -4414,7 +4432,7 @@
                     <div class="fighters-page">
                         <div class="fighters-header">
                             <h1 class="fighters-title">CHOOSE YOUR FIGHTER</h1>
-                            <p class="fighters-subtitle">Season 2026</p>
+                            <p class="fighters-subtitle" id="fightersSeason"></p>
                         </div>
                         <div class="fighters-roster" id="fightersRoster">
                             <div class="loading"><div class="spinner"></div></div>
@@ -4440,6 +4458,7 @@
                 </div>
 
                 <div id="rf-championship" class="sub-section active">
+                    <div class="season-picker"></div>
                     <div id="rfLeaderboard">
                         <div class="loading"><div class="spinner"></div></div>
                     </div>
@@ -5782,6 +5801,7 @@
                 // Unfinished sessions are recorded but must not contribute to any stat
                 dmacMatches = allDmacMatches.filter(m => !m.unfinished);
                 matches = allMatches.filter(m => !m.unfinished);
+                renderSeasonPickers();
                 renderLeaderboard();
                 renderQuarterlyDoubles();
                 renderInsights();
@@ -6071,15 +6091,44 @@
         }
 
         // Render leaderboard - WSL Championship style with event columns
+        // Season shown on both championship leaderboards; null = the current year
+        let selectedSeason = null;
+
+        function renderSeasonPickers() {
+            const thisYear = new Date().getFullYear();
+            const years = [...new Set([
+                thisYear,
+                ...matches.filter(m => m.match_type === 'canadian')
+                    .map(m => new Date(m.created_at).getFullYear())
+            ])].sort((a, b) => b - a);
+            const shown = selectedSeason || thisYear;
+
+            // No switcher needed until there is more than one season
+            const html = years.length < 2 ? '' : years.map(y => `
+                <button type="button" class="season-btn${y === shown ? ' active' : ''}"
+                    aria-pressed="${y === shown}" onclick="selectSeason(${y})">${y}</button>
+            `).join('');
+            document.querySelectorAll('.season-picker').forEach(el => { el.innerHTML = html; });
+        }
+
+        function selectSeason(year) {
+            selectedSeason = year;
+            renderSeasonPickers();
+            renderLeaderboard();
+            renderRFLeaderboard();
+        }
+
         function computeChampionshipStandings() {
-            const currentYear = new Date().getFullYear();
+            const thisYear = new Date().getFullYear();
+            const currentYear = selectedSeason || thisYear;
+            const isFinal = currentYear < thisYear;
             const canadianMatches = matches.filter(m =>
                 m.match_type === 'canadian' &&
                 new Date(m.created_at).getFullYear() === currentYear
             ).sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); // Sort chronologically
 
             if (canadianMatches.length === 0) {
-                return { currentYear, canadianMatches, standings: [] };
+                return { currentYear, isFinal, canadianMatches, standings: [] };
             }
 
             // Calculate points per event for each player
@@ -6146,17 +6195,18 @@
                 return b.wins - a.wins;
             });
 
-            return { currentYear, canadianMatches, standings };
+            return { currentYear, isFinal, canadianMatches, standings };
         }
 
         // Home: compact championship leaderboard — rank, name, next-result value, points.
         // The full per-event grid lives on the Rat Factor tab (renderRFLeaderboard).
         function renderLeaderboard() {
             const container = document.getElementById('leaderboard');
-            const { canadianMatches, standings } = computeChampionshipStandings();
+            const { currentYear, isFinal, canadianMatches, standings } = computeChampionshipStandings();
 
             if (canadianMatches.length === 0) {
-                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🐀</div>No Rat Factor matches yet this year</div>';
+                container.classList.remove('loading');
+                container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🐀</div>No ${currentYear} Rat Factor matches yet</div>`;
                 return;
             }
 
@@ -6174,7 +6224,7 @@
                             <div class="leaderboard-avatar">${avatarContent}</div>
                             <div class="leaderboard-name-group">
                                 <div class="leaderboard-name">${player.name}</div>
-                                <div class="leaderboard-substat">🥇+${fmtPts(player.nextWin)} 🥈+${fmtPts(player.nextSecond)}</div>
+                                <div class="leaderboard-substat">${isFinal ? `${player.played} played` : `🥇+${fmtPts(player.nextWin)} 🥈+${fmtPts(player.nextSecond)}`}</div>
                             </div>
                         </div>
                         <div class="leaderboard-total">${fmtPts(player.points)}</div>
@@ -6191,10 +6241,12 @@
             const container = document.getElementById('rfLeaderboard');
             if (!container) return;
 
-            const { currentYear, canadianMatches, standings } = computeChampionshipStandings();
+            const { currentYear, isFinal, canadianMatches, standings } = computeChampionshipStandings();
 
             if (canadianMatches.length === 0) {
-                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🐀</div>No Rat Factor matches yet this year</div>';
+                const emptyFooter = document.getElementById('rfChampionshipFooter');
+                if (emptyFooter) emptyFooter.innerHTML = '';
+                container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🐀</div>No ${currentYear} Rat Factor matches yet</div>`;
                 return;
             }
 
@@ -6242,7 +6294,7 @@
                             <div class="leaderboard-avatar">${avatarContent}</div>
                             <div class="leaderboard-name-group">
                                 <div class="leaderboard-name">${player.name}</div>
-                                <div class="leaderboard-substat">${Math.min(player.played, 10)} of ${player.played} · 🥇+${fmtPts(player.nextWin)} 🥈+${fmtPts(player.nextSecond)}</div>
+                                <div class="leaderboard-substat">${Math.min(player.played, 10)} of ${player.played}${isFinal ? ' counted' : ` · 🥇+${fmtPts(player.nextWin)} 🥈+${fmtPts(player.nextSecond)}`}</div>
                             </div>
                         </div>
                         <div class="leaderboard-events">${eventScores}</div>
@@ -6272,7 +6324,9 @@
             // Render subtitle + collapsed explainer into a separate container (outside the scroll area)
             const maxPlayed = Math.max(...standings.map(p => p.played));
             const capActive = maxPlayed > 10;
-            const subtitleText = capActive
+            const subtitleText = isFinal
+                ? `${currentYear} SEASON • FINAL STANDINGS`
+                : capActive
                 ? `${currentYear} SEASON • BEST 10 RESULTS COUNT`
                 : `${currentYear} SEASON • ALL RESULTS COUNT SO FAR — BEST 10 ONCE YOU PASS 10`;
             const footer = document.getElementById('rfChampionshipFooter');
@@ -9072,6 +9126,7 @@
 
             const singlesMatches = matches.filter(m => m.match_type === 'singles');
             const currentYear = new Date().getFullYear();
+            document.getElementById('fightersSeason').textContent = `Season ${currentYear}`;
             const canadianMatches = matches.filter(m =>
                 m.match_type === 'canadian' &&
                 new Date(m.created_at).getFullYear() === currentYear
